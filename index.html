@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krama — Order, in flow.</title>
+<meta name="description" content="Krama means sequence in Sanskrit — a single-screen iOS routine app where four time-of-day flows run by gesture. Built for adults who already have a routine. TestFlight soon.">
+<meta name="theme-color" content="#f6f1e7">
+<meta property="og:title" content="Krama — Order, in flow.">
+<meta property="og:description" content="A single-screen iOS routine app for adults who already have a routine. Four time-of-day flows, run by gesture. No streaks, no coach, no feed.">
+<meta property="og:type" content="website">
+<style>
+/* ————————————————————————————————————————————
+   KRAMA — zen ink-on-paper
+   paper white · sumi ink · one vermillion seal
+———————————————————————————————————————————— */
+:root{
+  --paper:      #f6f1e7;
+  --paper-deep: #efe8d9;
+  --ink:        #1b1611;
+  --ink-2:      #4e463c;
+  --ink-3:      #6b6254;
+  --hairline:   rgba(27,22,17,.14);
+  --vermillion: #c8401c;
+  --vermillion-text: #a5330f;
+  --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ease-ink: cubic-bezier(.55,.06,.28,.99);
+  --ease-settle: cubic-bezier(.2,.7,.25,1);
+  --measure: 34rem;
+}
+*,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
+html{ scroll-behavior:smooth; }
+html, body{ overflow-x:clip; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:1.0625rem;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+/* paper grain — sits above everything so texture is uniform */
+body::before{
+  content:"";
+  position:fixed; inset:0; z-index:9;
+  pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.10 0 0 0 0 0.08 0 0 0 0 0.05 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+::selection{ background:var(--vermillion); color:var(--paper); }
+
+a{ color:inherit; }
+:focus-visible{
+  outline:2px solid var(--vermillion);
+  outline-offset:4px;
+  border-radius:2px;
+}
+section[id], [id="top"]{ scroll-margin-top:2.5rem; }
+.skip-link{
+  position:absolute; left:1rem; top:-4rem; z-index:50;
+  background:var(--ink); color:var(--paper);
+  padding:.5rem 1rem; font-family:var(--mono); font-size:.8rem;
+  text-decoration:none; transition:top .2s var(--ease-settle);
+}
+.skip-link:focus{ top:1rem; }
+
+.wrap{
+  width:min(72rem, 100% - 3rem);
+  margin-inline:auto;
+  position:relative; z-index:1;
+}
+
+/* ————— header ————— */
+header.site{
+  padding-block:1.75rem;
+}
+header.site .wrap{
+  display:flex; align-items:baseline; justify-content:space-between; gap:1.5rem;
+}
+.wordmark{
+  font-family:var(--serif);
+  font-weight:600; font-size:1.3rem; letter-spacing:-.01em;
+  text-decoration:none;
+}
+.dot{ color:var(--vermillion); }
+nav.primary{ font-family:var(--mono); font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; }
+nav.primary ul{ list-style:none; display:flex; gap:1.9rem; }
+nav.primary a{
+  text-decoration:none; color:var(--ink-2); padding-block:.35rem;
+  border-bottom:1px solid transparent;
+  transition:color .3s var(--ease-settle), border-color .3s var(--ease-settle);
+}
+nav.primary a:hover{ color:var(--ink); border-bottom-color:var(--vermillion); }
+@media (max-width:44rem){ nav.primary{ display:none; } }
+
+/* ————— section scaffolding ————— */
+section{ padding-block:clamp(5.5rem, 13vh, 10.5rem); position:relative; z-index:1; }
+.kicker{
+  font-family:var(--mono); font-size:.72rem;
+  letter-spacing:.22em; text-transform:uppercase;
+  color:var(--ink-3);
+  display:flex; align-items:center; gap:.9rem;
+  margin-bottom:2.4rem;
+}
+.kicker::before{
+  content:""; width:2.2rem; height:1px; background:var(--vermillion);
+  flex:none;
+}
+h1,h2{ font-weight:600; letter-spacing:-.03em; line-height:1.06; text-wrap:balance; }
+h1{ font-size:clamp(2.9rem, 8.2vw, 5.6rem); }
+h2{ font-size:clamp(2rem, 4.6vw, 3.3rem); }
+.lede{
+  font-size:clamp(1.1rem, 1.6vw, 1.3rem);
+  color:var(--ink-2); max-width:var(--measure);
+  line-height:1.8;
+}
+
+/* ————— reveal choreography ————— */
+.reveal{
+  opacity:0; transform:translateY(16px);
+  transition:opacity .9s var(--ease-settle), transform .9s var(--ease-settle);
+  transition-delay:var(--d, 0s);
+}
+.in .reveal, .reveal.in{ opacity:1; transform:none; }
+
+/* ————— hero ————— */
+.hero{ padding-block:clamp(3rem, 8vh, 6.5rem) clamp(6rem, 14vh, 11rem); }
+.hero .wrap{
+  display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr);
+  gap:clamp(2.5rem, 6vw, 6rem); align-items:center;
+}
+@media (max-width:56rem){
+  .hero .wrap{ grid-template-columns:1fr; }
+  .hero-art{ order:-1; max-width:14rem; margin-inline:auto 0; }
+}
+.hero h1{ margin-bottom:1.6rem; }
+.hero h1 .flow-word{ display:block; }
+.etym-line{
+  font-family:var(--mono); font-size:.78rem; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--ink-3);
+  margin-bottom:2.2rem;
+}
+.etym-line b{ color:var(--vermillion-text); font-weight:500; }
+.hero .lede{ margin-bottom:2.8rem; }
+
+/* CTA */
+.cta-row{ display:flex; flex-direction:column; gap:1rem; align-items:flex-start; }
+.btn-seal{
+  font-family:var(--serif); font-size:1.05rem; letter-spacing:.01em;
+  background:var(--ink); color:var(--paper);
+  border:1px solid var(--ink);
+  padding:.95rem 2.1rem; cursor:pointer;
+  border-radius:2px;
+  transition:background .35s var(--ease-settle), color .35s var(--ease-settle);
+}
+.btn-seal:hover{ background:var(--vermillion); border-color:var(--vermillion); }
+.btn-seal:active{ transform:translateY(1px); }
+.cta-note{
+  font-family:var(--mono); font-size:.8rem; line-height:1.7;
+  color:var(--ink-2); max-width:26rem;
+  border-left:2px solid var(--vermillion);
+  padding-left:1rem;
+  opacity:0; transform:translateY(-4px);
+  transition:opacity .5s var(--ease-settle), transform .5s var(--ease-settle);
+}
+.cta-note.open{ opacity:1; transform:none; }
+.cta-note[hidden]{ display:none; }
+
+/* hero ink art */
+.hero-art{ position:relative; }
+.hero-art svg{ width:100%; height:auto; display:block; }
+.stroke{
+  fill:none; stroke:var(--ink);
+  stroke-linecap:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  animation:draw 1.15s var(--ease-ink) forwards;
+}
+.stroke.s1{ animation-delay:.4s; }
+.stroke.s2{ animation-delay:1.6s; }
+.stroke.s3{ animation-delay:2.8s; }
+.stroke.s4{ animation-delay:4s; }
+@keyframes draw{ to{ stroke-dashoffset:0; } }
+.seal{
+  opacity:0;
+  transform-box:fill-box; transform-origin:center;
+  animation:settle .75s var(--ease-settle) 5.2s forwards;
+}
+@keyframes settle{
+  from{ opacity:0; transform:rotate(-4deg) scale(1.14); }
+  to{   opacity:1; transform:rotate(-4deg) scale(1); }
+}
+
+/* ————— brush rule dividers ————— */
+.rule{ display:block; width:min(72rem, 100% - 3rem); margin-inline:auto; height:14px; position:relative; z-index:1; }
+.rule path{
+  fill:none; stroke:rgba(27,22,17,.32); stroke-width:2.5; stroke-linecap:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset 1.4s var(--ease-ink);
+}
+.rule.in path{ stroke-dashoffset:0; }
+
+/* ————— etymology ————— */
+.etymology .wrap{ max-width:46rem; text-align:center; }
+.etym-entry{ margin-bottom:3rem; }
+.etym-word{
+  font-size:clamp(3rem, 9vw, 5.4rem);
+  font-weight:600; letter-spacing:-.02em; line-height:1;
+  margin-bottom:1.1rem;
+}
+.etym-word .sep{ color:var(--vermillion); font-weight:400; }
+.etym-pron{
+  font-family:var(--mono); font-size:.82rem; letter-spacing:.16em;
+  color:var(--ink-3); text-transform:uppercase;
+  margin-bottom:2.6rem;
+}
+.etym-defs{
+  list-style:none;
+  display:flex; flex-direction:column; gap:.55rem;
+  font-size:clamp(1.25rem, 2.4vw, 1.7rem);
+  line-height:1.5;
+}
+.etym-defs li b{ font-weight:600; }
+.etym-defs .num{
+  font-family:var(--mono); font-size:.7em; color:var(--vermillion-text);
+  margin-right:.7rem; vertical-align:.12em;
+}
+.etym-close{
+  margin-top:3rem; color:var(--ink-2); font-size:1.05rem;
+  max-width:30rem; margin-inline:auto;
+}
+
+/* ————— flows ————— */
+.flows-grid{
+  display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:1px; background:var(--hairline);
+  border-block:1px solid var(--hairline);
+  margin-top:3.4rem;
+}
+@media (max-width:62rem){ .flows-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media (max-width:36rem){ .flows-grid{ grid-template-columns:1fr; } }
+.flow-card{
+  background:var(--paper);
+  padding:2.4rem 1.7rem 2.6rem;
+  display:flex; flex-direction:column; gap:.95rem;
+  transition:background .5s var(--ease-settle);
+}
+.flow-card:hover{ background:var(--paper-deep); }
+.flow-ticks{ display:flex; gap:.45rem; height:1.1rem; align-items:center; }
+.flow-ticks i{
+  display:block; width:1.5rem; height:3px; border-radius:2px;
+  background:var(--ink); transform:rotate(-2deg);
+}
+.flow-ticks i:last-child{ background:var(--vermillion); }
+.flow-card h3{
+  font-size:1.55rem; font-weight:600; letter-spacing:-.02em;
+}
+.flow-when{
+  font-family:var(--mono); font-size:.7rem; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--ink-3);
+}
+.flow-card p{ color:var(--ink-2); font-size:.98rem; line-height:1.7; }
+.flow-template{
+  margin-top:auto; padding-top:1.1rem;
+  font-family:var(--mono); font-size:.74rem; color:var(--ink-3);
+}
+.flow-template b{ color:var(--vermillion-text); font-weight:500; }
+.flows-after{
+  margin-top:2.8rem; max-width:var(--measure);
+  color:var(--ink-2);
+}
+
+/* ————— one screen / gestures ————— */
+.screenful .wrap{
+  display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+  gap:clamp(3rem, 7vw, 7rem); align-items:center;
+}
+@media (max-width:56rem){
+  .screenful .wrap{ grid-template-columns:1fr; }
+}
+.gesture-list{ list-style:none; margin-top:2.6rem; border-top:1px solid var(--hairline); }
+.gesture-list li{
+  display:grid; grid-template-columns:11rem 1fr; gap:1.5rem;
+  padding-block:1.25rem;
+  border-bottom:1px solid var(--hairline);
+  align-items:baseline;
+}
+@media (max-width:30rem){ .gesture-list li{ grid-template-columns:1fr; gap:.25rem; } }
+.gesture-list .g{
+  font-family:var(--mono); font-size:.78rem; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--vermillion-text);
+}
+.gesture-list .r{ color:var(--ink-2); }
+.living-note{ margin-top:2.4rem; color:var(--ink-2); max-width:var(--measure); }
+
+/* phone mockup — CSS only, the app is dark-only */
+.phone{
+  width:min(19.5rem, 100%);
+  margin-inline:auto;
+  aspect-ratio:9/19;
+  background:#08080a;
+  border-radius:14.5% / 7%;
+  padding:2.9%;
+  box-shadow:
+    0 2px 6px rgba(27,22,17,.18),
+    0 24px 60px -18px rgba(27,22,17,.38),
+    inset 0 0 0 2px #2a2a30;
+}
+.screen{
+  height:100%; border-radius:11.5% / 5.6%;
+  overflow:hidden; position:relative;
+  background:
+    radial-gradient(130% 55% at 18% -4%, rgba(224,122,48,.34), transparent 58%),
+    radial-gradient(90% 42% at 88% 6%, rgba(160,72,96,.22), transparent 62%),
+    radial-gradient(120% 70% at 50% 110%, rgba(38,32,52,.7), transparent 70%),
+    #121013;
+  display:flex; flex-direction:column;
+  padding:1.1rem 1rem 1.2rem;
+  font-size:.72rem;
+}
+.island{
+  width:34%; height:.85rem; border-radius:99px;
+  background:#000; margin:.3rem auto 1.4rem; flex:none;
+}
+.scr-greet{ font-family:var(--serif); color:#f2ece1; font-size:1.35rem; letter-spacing:-.02em; line-height:1.15; }
+.scr-sub{ font-family:var(--mono); color:rgba(242,236,225,.52); font-size:.6rem; letter-spacing:.12em; margin-top:.45rem; }
+.scr-chips{ display:flex; gap:.4rem; margin:1.15rem 0 1rem; font-family:var(--mono); font-size:.52rem; letter-spacing:.14em; }
+.scr-chips span{
+  padding:.32rem .6rem; border-radius:99px;
+  color:rgba(242,236,225,.4); border:1px solid transparent;
+}
+.scr-chips .on{ color:#f2ece1; border-color:rgba(242,236,225,.32); }
+.scr-steps{ display:flex; flex-direction:column; gap:.5rem; }
+.step{
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:.8rem;
+  padding:.72rem .85rem;
+  color:#e9e2d6; font-family:var(--serif); font-size:.82rem;
+  display:flex; justify-content:space-between; align-items:center; gap:.5rem;
+}
+.step .t{ font-family:var(--mono); font-size:.55rem; color:rgba(242,236,225,.42); letter-spacing:.08em; }
+.step.done{ color:rgba(233,226,214,.4); }
+.step.done .name{ text-decoration:line-through; text-decoration-thickness:1px; text-decoration-color:rgba(233,226,214,.5); }
+.step-swiping{ position:relative; }
+.step-swiping .under{
+  position:absolute; inset:0; border-radius:.8rem;
+  background:rgba(120,180,120,.14);
+  display:flex; align-items:center; padding-left:.8rem;
+  color:rgba(190,230,190,.75); font-size:.7rem;
+}
+.step-swiping .step{ position:relative; transform:translateX(14%); }
+.scr-foot{
+  margin-top:auto; display:flex; justify-content:space-between; align-items:center;
+  font-family:var(--mono); font-size:.55rem; letter-spacing:.12em;
+  color:rgba(242,236,225,.45);
+}
+.ring{
+  width:1.5rem; height:1.5rem; border-radius:50%;
+  background:conic-gradient(rgba(242,236,225,.8) 0 120deg, rgba(242,236,225,.15) 120deg 360deg);
+  -webkit-mask:radial-gradient(farthest-side, transparent 62%, #000 64%);
+  mask:radial-gradient(farthest-side, transparent 62%, #000 64%);
+}
+
+/* ————— refusals ————— */
+.refusals .wrap{ max-width:56rem; }
+.refuse-list{
+  list-style:none; margin-top:3rem;
+  display:flex; flex-direction:column; gap:.4rem;
+}
+.refuse-list li{
+  font-size:clamp(1.7rem, 4.6vw, 2.9rem);
+  font-weight:600; letter-spacing:-.025em; line-height:1.3;
+  color:var(--ink);
+  position:relative; width:fit-content;
+  padding-block:.18em;
+  transition:color .6s var(--ease-settle);
+  transition-delay:calc(var(--d, 0s) + .55s);
+}
+.refuse-list li::after{
+  content:"";
+  position:absolute; left:-.06em; right:-.12em; top:calc(50% + var(--dy, 0px));
+  height:.085em; min-height:3px;
+  background:var(--vermillion);
+  transform:scaleX(0) rotate(var(--tilt, -1.2deg));
+  transform-origin:left center;
+  transition:transform .7s var(--ease-ink);
+  transition-delay:var(--d, 0s);
+  border-radius:2px;
+}
+.refusals.in .refuse-list li{ color:var(--ink-3); }
+.refusals.in .refuse-list li::after{ transform:scaleX(1) rotate(var(--tilt, -1.2deg)); }
+.refuse-after{
+  margin-top:3rem; max-width:var(--measure);
+  font-size:clamp(1.1rem, 1.6vw, 1.3rem); line-height:1.8;
+  color:var(--ink);
+}
+.refuse-after em{ font-style:italic; }
+
+/* ————— keeps ————— */
+.keeps-grid{
+  display:grid; grid-template-columns:repeat(2, minmax(0,1fr));
+  gap:clamp(1.6rem, 3vw, 3rem) clamp(2rem, 5vw, 5rem);
+  margin-top:3rem; max-width:56rem;
+}
+@media (max-width:40rem){ .keeps-grid{ grid-template-columns:1fr; } }
+.keep h3{
+  font-size:1.2rem; font-weight:600; letter-spacing:-.01em;
+  margin-bottom:.45rem;
+}
+.keep h3::before{
+  content:"—"; color:var(--vermillion); margin-right:.6rem;
+}
+.keep p{ color:var(--ink-2); font-size:.98rem; }
+
+/* ————— closing ————— */
+.closing{ text-align:center; }
+.closing .wrap{ max-width:44rem; }
+.seal-mini{
+  width:3.4rem; height:3.4rem; margin:0 auto 2.4rem;
+  transform:rotate(-4deg);
+}
+.closing h2{ margin-bottom:1.4rem; }
+.closing .lede{ margin-inline:auto; margin-bottom:2.6rem; }
+.closing .cta-row{ align-items:center; }
+.closing .cta-note{ text-align:left; }
+.posture-line{
+  margin-top:3.2rem;
+  font-family:var(--mono); font-size:.76rem; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--ink-3);
+}
+
+/* ————— footer ————— */
+footer.site{
+  border-top:1px solid var(--hairline);
+  padding-block:3rem 3.5rem;
+  position:relative; z-index:1;
+}
+footer.site .wrap{
+  display:flex; flex-wrap:wrap; gap:1.2rem 3rem;
+  justify-content:space-between; align-items:baseline;
+  font-family:var(--mono); font-size:.74rem; letter-spacing:.06em;
+  color:var(--ink-3); line-height:1.9;
+}
+footer.site .quiet{ max-width:34rem; }
+
+/* ————— reduced motion ————— */
+@media (prefers-reduced-motion: reduce){
+  html{ scroll-behavior:auto; }
+  .reveal{ opacity:1; transform:none; transition:none; }
+  .stroke{ animation:none; stroke-dashoffset:0; }
+  .seal{ animation:none; opacity:1; transform:rotate(-4deg); }
+  .rule path{ transition:none; stroke-dashoffset:0; }
+  .refuse-list li{ transition:none; color:var(--ink-3); }
+  .refuse-list li::after{ transition:none; transform:scaleX(1) rotate(var(--tilt, -1.2deg)); }
+  .cta-note{ transition:none; }
+  .btn-seal{ transition:none; }
+  .skip-link{ transition:none; }
+  .flow-card{ transition:none; }
+  nav.primary a{ transition:none; }
+}
+</style>
+<noscript>
+<style>
+  .reveal{ opacity:1 !important; transform:none !important; }
+  .rule path{ stroke-dashoffset:0 !important; }
+  .refuse-list li{ color:var(--ink-3) !important; }
+  .refuse-list li::after{ transform:scaleX(1) rotate(var(--tilt, -1.2deg)) !important; }
+  .cta-note[hidden]{ display:block !important; opacity:1 !important; transform:none !important; }
+  .js-access{ display:none; }
+</style>
+</noscript>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="#top">Krama<span class="dot">.</span></a>
+    <nav class="primary" aria-label="Primary">
+      <ul>
+        <li><a href="#flows">The Four Flows</a></li>
+        <li><a href="#screen">One Screen</a></li>
+        <li><a href="#refuses">What It Refuses</a></li>
+        <li><a href="#access">Early Access</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ————— HERO ————— -->
+  <section class="hero" id="top" aria-labelledby="hero-h">
+    <div class="wrap">
+      <div>
+        <p class="etym-line reveal" style="--d:.1s"><b>krama</b> · Sanskrit · step, sequence, ordered progression</p>
+        <h1 id="hero-h" class="reveal" style="--d:.25s">Order,<span class="flow-word">in flow.</span></h1>
+        <p class="lede reveal" style="--d:.4s">A single-screen iOS routine app for adults who already have a routine. Four time-of-day flows. Every step, a gesture. Nothing on the surface tries to motivate you — it assumes you already are.</p>
+        <div class="cta-row reveal" style="--d:.55s">
+          <button class="btn-seal js-access" type="button" aria-expanded="false" aria-controls="access-note-hero">Get early access</button>
+          <p class="cta-note" id="access-note-hero" hidden>Krama isn’t on the App Store yet. TestFlight invites open soon — there’s no form to fill, and we won’t pretend otherwise. When it’s ready, this page will say so.</p>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <!-- four ink strokes, drawn one breath apart; the vermillion seal settles last -->
+        <svg viewBox="0 0 420 420" focusable="false">
+          <defs>
+            <filter id="rough" x="-12%" y="-12%" width="124%" height="124%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.017 0.055" numOctaves="2" seed="7" result="n"/>
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+            </filter>
+          </defs>
+          <g filter="url(#rough)">
+            <path class="stroke s1" pathLength="1" stroke-width="22" d="M 34 74 C 150 46, 260 60, 380 54 C 388 53.5, 392 56, 386 60"/>
+            <path class="stroke s2" pathLength="1" stroke-width="17" d="M 74 168 C 150 148, 240 158, 336 146 C 343 145, 345 148, 340 151"/>
+            <path class="stroke s3" pathLength="1" stroke-width="14" d="M 112 258 C 170 240, 236 250, 300 240"/>
+            <path class="stroke s4" pathLength="1" stroke-width="11" d="M 148 344 C 190 331, 228 338, 268 331"/>
+          </g>
+          <g class="seal">
+            <rect x="304" y="292" width="76" height="76" rx="11" fill="var(--vermillion)"/>
+            <g stroke="var(--paper)" stroke-width="5" stroke-linecap="round">
+              <line x1="320" y1="312" x2="364" y2="312"/>
+              <line x1="325" y1="326" x2="359" y2="326"/>
+              <line x1="330" y1="340" x2="354" y2="340"/>
+              <line x1="335" y1="354" x2="349" y2="354"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <svg class="rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 10 8 C 300 4, 900 4, 1190 7"/></svg>
+
+  <!-- ————— ETYMOLOGY ————— -->
+  <section class="etymology" aria-labelledby="etym-h">
+    <div class="wrap">
+      <div class="etym-entry reveal">
+        <h2 class="etym-word" id="etym-h">kra<span class="sep">·</span>ma</h2>
+        <p class="etym-pron">/ˈkrə-mə/ · noun · Sanskrit</p>
+        <ol class="etym-defs">
+          <li class="reveal" style="--d:.15s"><span class="num">1</span>a <b>step</b>; the placing of one foot before the other</li>
+          <li class="reveal" style="--d:.3s"><span class="num">2</span>a <b>sequence</b>; things in their right order</li>
+          <li class="reveal" style="--d:.45s"><span class="num">3</span><b>ordered progression</b>; method, uninterrupted</li>
+        </ol>
+      </div>
+      <p class="etym-close reveal" style="--d:.6s">The name is the whole spec. The word does the work — the app doesn’t decorate around it.</p>
+    </div>
+  </section>
+
+  <svg class="rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 10 6 C 300 10, 900 10, 1190 7"/></svg>
+
+  <!-- ————— THE FOUR FLOWS ————— -->
+  <section class="flows" id="flows" aria-labelledby="flows-h">
+    <div class="wrap">
+      <p class="kicker reveal">The four flows</p>
+      <h2 id="flows-h" class="reveal" style="--d:.1s">Morning. Afternoon.<br>Evening. Night.</h2>
+
+      <div class="flows-grid">
+        <article class="flow-card reveal" style="--d:.1s">
+          <div class="flow-ticks" aria-hidden="true"><i></i></div>
+          <h3>Morning</h3>
+          <p class="flow-when">First light — noon</p>
+          <p>The routine you already run — hydrate, sunlight, breath, journal — waiting on screen before the coffee is.</p>
+          <p class="flow-template">seeded as <b>Morning Flow</b></p>
+        </article>
+        <article class="flow-card reveal" style="--d:.22s">
+          <div class="flow-ticks" aria-hidden="true"><i></i><i></i></div>
+          <h3>Afternoon</h3>
+          <p class="flow-when">Noon — dusk</p>
+          <p>The long middle of the day, held in order. One block of real work at a time, run step by step.</p>
+          <p class="flow-template">seeded as <b>Deep Work Flow</b></p>
+        </article>
+        <article class="flow-card reveal" style="--d:.34s">
+          <div class="flow-ticks" aria-hidden="true"><i></i><i></i><i></i></div>
+          <h3>Evening</h3>
+          <p class="flow-when">Dusk — late</p>
+          <p>The day sets down its tools. A wind-down that closes loops instead of opening screens.</p>
+          <p class="flow-template">seeded as <b>Evening Wind-Down</b></p>
+        </article>
+        <article class="flow-card reveal" style="--d:.46s">
+          <div class="flow-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <h3>Night</h3>
+          <p class="flow-when">Late — sleep</p>
+          <p>The last few steps before the light goes out. Short by design. Then the app is done with you.</p>
+          <p class="flow-template">seeded as <b>Night Reset</b></p>
+        </article>
+      </div>
+
+      <p class="flows-after reveal" style="--d:.2s">Krama opens to the hour. At 6 am it is your morning; at 9 pm it is your evening. The right flow is already on screen — no menu, no list of lists, no navigating to your own life.</p>
+    </div>
+  </section>
+
+  <svg class="rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 10 8 C 300 3, 900 11, 1190 6"/></svg>
+
+  <!-- ————— ONE SCREEN ————— -->
+  <section class="screenful" id="screen" aria-labelledby="screen-h">
+    <div class="wrap">
+      <div class="phone-col reveal" style="--d:.15s">
+        <div class="phone" role="img" aria-label="Illustration of the Krama app: a dark single screen reading “Good morning”, a quiet “Day 14” line, and six routine steps — two struck through, one mid-swipe.">
+          <div class="screen" aria-hidden="true">
+            <div class="island"></div>
+            <p class="scr-greet">Good morning.</p>
+            <p class="scr-sub">DAY 14 · TIME TO LOCK IN</p>
+            <div class="scr-chips">
+              <span class="on">MORNING</span><span>AFTERNOON</span><span>EVENING</span><span>NIGHT</span>
+            </div>
+            <div class="scr-steps">
+              <div class="step done"><span class="name">Hydrate</span><span class="t">—</span></div>
+              <div class="step done"><span class="name">Sunlight walk</span><span class="t">10 MIN</span></div>
+              <div class="step-swiping">
+                <div class="under"><svg viewBox="0 0 14 12" width="11" height="9" fill="none"><path d="M1.5 6.5 L5 10 L12.5 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="step"><span class="name">Breathwork</span><span class="t">6 MIN</span></div>
+              </div>
+              <div class="step"><span class="name">Mobility</span><span class="t">20 MIN</span></div>
+              <div class="step"><span class="name">Journal</span><span class="t">—</span></div>
+              <div class="step"><span class="name">Coffee</span><span class="t">—</span></div>
+            </div>
+            <div class="scr-foot">
+              <span>2 OF 6</span>
+              <div class="ring"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="kicker reveal">One screen</p>
+        <h2 id="screen-h" class="reveal" style="--d:.1s">A routine,<br>run by hand.</h2>
+        <ul class="gesture-list">
+          <li class="reveal" style="--d:.15s"><span class="g">Tap a step</span><span class="r">It completes. That’s the whole ceremony.</span></li>
+          <li class="reveal" style="--d:.25s"><span class="g">Swipe right</span><span class="r">Done, and on to the next.</span></li>
+          <li class="reveal" style="--d:.35s"><span class="g">Swipe left</span><span class="r">Gone. No confirmation dialog begging you to stay.</span></li>
+          <li class="reveal" style="--d:.45s"><span class="g">Hold &amp; drag</span><span class="r">Reorder. The sequence is yours to set.</span></li>
+          <li class="reveal" style="--d:.55s"><span class="g">Tap the timer</span><span class="r">Krama runs the flow for you, step by step, with a quiet ring. Skip it and the steps are just steps.</span></li>
+        </ul>
+        <p class="living-note reveal" style="--d:.4s">No lists. No forms. Every row is built by hand, and the surface itself keeps time — warm at dawn, deep teal by afternoon, indigo at evening, near-black at night. Dark only. That’s a posture, not a missing feature.</p>
+      </div>
+    </div>
+  </section>
+
+  <svg class="rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 10 7 C 300 11, 900 3, 1190 8"/></svg>
+
+  <!-- ————— REFUSALS ————— -->
+  <section class="refusals" id="refuses" aria-labelledby="refuses-h">
+    <div class="wrap">
+      <p class="kicker reveal">The other half of the design</p>
+      <h2 id="refuses-h" class="reveal" style="--d:.1s">What Krama refuses.</h2>
+      <ul class="refuse-list" role="list">
+        <li class="reveal" style="--d:.1s; --tilt:-1.4deg; --dy:1px">Streak grids.</li>
+        <li class="reveal" style="--d:.25s; --tilt:-.6deg; --dy:-2px">Gamification.</li>
+        <li class="reveal" style="--d:.4s; --tilt:-1.8deg; --dy:2px">AI coaching.</li>
+        <li class="reveal" style="--d:.55s; --tilt:-.9deg; --dy:0px">A feed.</li>
+        <li class="reveal" style="--d:.7s; --tilt:-1.5deg; --dy:-1px">Freemium nagging.</li>
+      </ul>
+      <p class="refuse-after reveal" style="--d:.5s">These aren’t missing features — they’re the product. Every other app in this category tries to <em>install</em> discipline through pressure mechanics. Krama is built on the opposite premise: you already have it. The app’s only job is to be a beautiful place to run it.</p>
+    </div>
+  </section>
+
+  <!-- ————— WHAT IT KEEPS ————— -->
+  <section class="keeps" aria-labelledby="keeps-h">
+    <div class="wrap">
+      <p class="kicker reveal">What it keeps, quietly</p>
+      <h2 id="keeps-h" class="reveal" style="--d:.1s">Consistency, honored.<br>Never weaponized.</h2>
+      <div class="keeps-grid">
+        <div class="keep reveal" style="--d:.15s">
+          <h3>A quiet streak</h3>
+          <p>One line of text under the greeting — “Day 14.” Never a grid, never a guilt trip, never a notification about what you broke.</p>
+        </div>
+        <div class="keep reveal" style="--d:.27s">
+          <h3>A guided timer</h3>
+          <p>When you want to be carried, tap once and Krama runs the routine step by step. When you don’t, it stays out of the way.</p>
+        </div>
+        <div class="keep reveal" style="--d:.39s">
+          <h3>Private iCloud sync</h3>
+          <p>Your routines live in Apple’s end-to-end private database. Apple operates it; we never see it. No analytics, no third-party SDKs.</p>
+        </div>
+        <div class="keep reveal" style="--d:.51s">
+          <h3>One nudge, then silence</h3>
+          <p>Five minutes before a scheduled flow, and at the hour. That’s all. Krama nudges; it does not nag.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <svg class="rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 10 6 C 300 9, 900 5, 1190 8"/></svg>
+
+  <!-- ————— CLOSING ————— -->
+  <section class="closing" id="access" aria-labelledby="closing-h">
+    <div class="wrap">
+      <svg class="seal-mini reveal" viewBox="0 0 74 74" aria-hidden="true">
+        <rect width="74" height="74" rx="10" fill="var(--vermillion)"/>
+        <g stroke="var(--paper)" stroke-width="5" stroke-linecap="round">
+          <line x1="16" y1="19" x2="58" y2="19"/>
+          <line x1="20" y1="33" x2="54" y2="33"/>
+          <line x1="24" y1="47" x2="50" y2="47"/>
+          <line x1="28" y1="61" x2="46" y2="61"/>
+        </g>
+      </svg>
+      <h2 id="closing-h" class="reveal" style="--d:.15s">Built for the routine<br>you already run.</h2>
+      <p class="lede reveal" style="--d:.3s">If you’ve churned from two habit trackers because the chrome got in the way, you’re who this is for. If you’re still looking for the app that will finally motivate you — this isn’t it, and that’s by design.</p>
+      <div class="cta-row reveal" style="--d:.45s">
+        <button class="btn-seal js-access" type="button" aria-expanded="false" aria-controls="access-note-close">Get early access</button>
+        <p class="cta-note" id="access-note-close" hidden>Krama isn’t on the App Store yet. TestFlight invites open soon — there’s no form to fill, and we won’t pretend otherwise. When it’s ready, this page will say so.</p>
+      </div>
+      <p class="posture-line reveal" style="--d:.55s">iOS only · Dark only · One-time purchase</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Krama<span class="dot">.</span> — order, in flow.<br>Not yet on the App Store. TestFlight soon.</p>
+    <p class="quiet">This page keeps to itself, like the app: no web fonts, no trackers, no cookies, nothing loaded from anywhere. <span lang="sa">क्रम</span> — step, sequence, ordered progression.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* scroll reveals */
+  var targets = document.querySelectorAll(".reveal, .rule, .refusals");
+  if (reduce || !("IntersectionObserver" in window)) {
+    targets.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
+    targets.forEach(function(el){ io.observe(el); });
+  }
+
+  /* honest early-access notes */
+  document.querySelectorAll(".js-access").forEach(function(btn){
+    var hideTimer = null;
+    btn.addEventListener("click", function(){
+      var note = document.getElementById(btn.getAttribute("aria-controls"));
+      var open = btn.getAttribute("aria-expanded") === "true";
+      if (hideTimer) { window.clearTimeout(hideTimer); hideTimer = null; }
+      if (open) {
+        btn.setAttribute("aria-expanded", "false");
+        note.classList.remove("open");
+        hideTimer = window.setTimeout(function(){ note.hidden = true; hideTimer = null; }, reduce ? 0 : 450);
+      } else {
+        btn.setAttribute("aria-expanded", "true");
+        note.hidden = false;
+        // force layout so the transition runs
+        void note.offsetWidth;
+        note.classList.add("open");
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
